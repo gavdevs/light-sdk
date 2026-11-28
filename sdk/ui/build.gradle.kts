@@ -21,6 +21,9 @@ android {
         sourceCompatibility = JavaVersion.toVersion(rootProject.ext["jvmTarget"] as String)
         targetCompatibility = JavaVersion.toVersion(rootProject.ext["jvmTarget"] as String)
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
@@ -63,4 +66,6 @@ dependencies {
     debugApi(libs.compose.ui.tooling)
     api(libs.compose.ui.tooling.preview)
     testImplementation(libs.kotlin.test)
+    testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
 }

@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.TextUnit
@@ -86,6 +87,7 @@ fun LightText(
     overflow: TextOverflow = TextOverflow.Clip,
     lineHeight: TextUnit = TextUnit.Unspecified,
     color: Color? = null,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val colors = LightThemeTokens.colors
     val baseColor = when {
@@ -120,6 +122,7 @@ fun LightText(
         maxLines = maxLines,
         lineHeight = lineHeight,
         overflow = overflow,
+        onTextLayout = onTextLayout,
     )
 }
 
