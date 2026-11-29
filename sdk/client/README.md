@@ -265,6 +265,31 @@ The media session exposes the logical queue and metadata to system controllers. 
 
 This queue is not durable storage. An abandoned paused session expires after 60 seconds; service or process destruction clears its queue.
 
+##### Optional browse library
+
+Register a `LightAudioLibrary` with `LightAudioQueueSessions.configureLibrary(library)`
+during application bootstrap, alongside the queue resolver. The same instance can
+be registered again; replacing it throws.
+
+The existing playback session also serves browsing: `onGetRoot()` supplies its
+top-level entries, `onGetChildren(parentId)` expands folders, and `onSearch(query)`
+supplies search results. Blank searches are answered locally. Calls run on SDK
+worker threads and may overlap; exceptions return empty results and one log line.
+Item lookup and subscriptions use recently returned descriptions.
+
+`LightAudioLibraryItem` carries stable IDs, browsable/playable flags, optional
+subtitle and artwork URI, and advisory grid/group-title hints. The SDK reserves
+`com.thelightphone.sdk.audio.LIBRARY_ROOT` for its synthetic root; provider IDs
+must not use it. Browsing does not create another player, session, or notification.
+
+`onPlayMediaId(id)` starts the tool's queue through the existing API and returns
+true. False, an exception, or no registered provider refuses the request without
+resuming the current queue. With no provider the root has no children.
+
+`LightMediaMetadata.artworkUri` publishes artwork on played items without a
+bitmap payload. The SDK forwards the URI rather than fetching image bytes.
+Host discovery and service-export configuration remain the integration's responsibility.
+
 #### PCM voice
 
 `LightAudioVoice` plays short mono signed 16-bit PCM buffers.

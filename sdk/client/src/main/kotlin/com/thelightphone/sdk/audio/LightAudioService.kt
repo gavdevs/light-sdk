@@ -12,12 +12,18 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
- * Hosts detached playback: one [ExoPlayer] and one [MediaSession], shared by
+ * Hosts detached playback: one [ExoPlayer] and one [MediaLibrarySession], shared by
  * every controller that connects.
  *
  * Declared without `android:process`, so it runs in the tool's own process and
@@ -29,16 +35,17 @@ import androidx.media3.session.MediaSessionService
  * [shouldStartIdleStop].
  */
 @OptIn(UnstableApi::class)
-internal class LightAudioService : MediaSessionService() {
+internal class LightAudioService : MediaLibraryService() {
 
     private lateinit var player: ExoPlayer
-    private lateinit var session: MediaSession
+    private lateinit var session: MediaLibrarySession
     private lateinit var usage: LightAudioUsage
     private var queuePlayer: ResolvingSessionPlayer? = null
     private lateinit var resolutionWakeLock: PowerManager.WakeLock
     private val idleHandler = Handler(Looper.getMainLooper())
     private val idleStop = Runnable { stopSelf() }
     private var destroying = false
+    private val libraryScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
         super.onCreate()
@@ -74,9 +81,15 @@ internal class LightAudioService : MediaSessionService() {
             }
         } ?: player
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-        val sessionBuilder = MediaSession.Builder(this, sessionPlayer)
+        val sessionBuilder = MediaLibrarySession.Builder(this, sessionPlayer, SessionCallback())
+            .setLibraryErrorReplicationMode(MediaLibrarySession.LIBRARY_ERROR_REPLICATION_MODE_NONE)
             .setId(packageName)
-            .setCallback(SessionCallback())
+            .setBitmapLoader(UriOnlyArtwork(if (queuePlayer == null) {
+                DataSourceBitmapLoader.Builder(this)
+                    .setMaximumOutputDimension(MediaSession.getBitmapDimensionLimit(this))
+                    .setMakeShared(true)
+                    .build()
+            } else null))
         if (launchIntent != null) {
             sessionBuilder.setSessionActivity(
                 PendingIntent.getActivity(
@@ -101,7 +114,7 @@ internal class LightAudioService : MediaSessionService() {
         refreshIdleStop()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
 
     /**
      * Not sticky: a service the system recreates after killing the process has
@@ -115,6 +128,7 @@ internal class LightAudioService : MediaSessionService() {
 
     override fun onDestroy() {
         destroying = true
+        libraryScope.cancel()
         idleHandler.removeCallbacks(idleStop)
         detachedSessionState.setHandleChangedListener(null)
         detachedSessionState.clearSession()
@@ -124,7 +138,7 @@ internal class LightAudioService : MediaSessionService() {
         super.onDestroy()
     }
 
-    private inner class SessionCallback : MediaSession.Callback {
+    private inner class SessionCallback : AudioLibrarySessionCallback(libraryScope, { queuePlayer != null }) {
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -158,6 +172,7 @@ internal class LightAudioService : MediaSessionService() {
         }
 
         override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            super.onDisconnected(session, controller)
             refreshIdleStop()
         }
     }
@@ -175,7 +190,7 @@ internal class LightAudioService : MediaSessionService() {
             if (controller.connectionHints.isToolController()) continue
             session.setAvailableCommands(
                 controller,
-                MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS,
+                MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
                 externalPlayerCommands(next),
             )
         }

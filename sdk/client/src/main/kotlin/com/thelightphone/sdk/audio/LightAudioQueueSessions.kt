@@ -23,6 +23,9 @@ object LightAudioQueueSessions {
     @Volatile
     internal var resolver: LightAudioQueueResolver? = null
         private set
+    @Volatile
+    internal var library: LightAudioLibrary? = null
+        private set
     private var session: ResolvingSessionPlayer? = null
 
     @Synchronized
@@ -31,6 +34,19 @@ object LightAudioQueueSessions {
             "A streaming queue resolver is already registered"
         }
         this.resolver = resolver
+    }
+
+    /**
+     * Opt into browsing on the existing session before it starts.
+     * Re-registering the same instance is harmless; replacing it would change
+     * the meaning of identities already held by controllers.
+     */
+    @Synchronized
+    fun configureLibrary(library: LightAudioLibrary) {
+        check(this.library == null || this.library === library) {
+            "An audio library is already registered"
+        }
+        this.library = library
     }
 
     suspend fun start(

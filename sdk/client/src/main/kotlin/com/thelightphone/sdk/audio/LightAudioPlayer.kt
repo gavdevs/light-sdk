@@ -449,6 +449,7 @@ private fun LightMediaMetadata.toMedia3Metadata(usage: LightAudioUsage?): MediaM
         .setArtist(artist)
         .setAlbumTitle(album)
         .setDurationMs(durationMs)
+        .setArtworkUri(artworkUri?.let(Uri::parse))
         .setExtras(usage?.let { Bundle().apply { putString(ITEM_USAGE_EXTRA, it.name) } })
         .build()
 }
@@ -487,6 +488,7 @@ internal fun MediaItem.toLightQueueItem(): LightQueueItem = LightQueueItem(
         artist = mediaMetadata.artist?.toString(),
         album = mediaMetadata.albumTitle?.toString(),
         durationMs = mediaMetadata.durationMs,
+        artworkUri = mediaMetadata.artworkUri?.toString(),
     ),
     usage = itemUsage(),
 )

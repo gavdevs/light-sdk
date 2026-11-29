@@ -1,12 +1,15 @@
 package com.thelightphone.sdk.audio
 
+import android.net.Uri
 import android.os.Handler
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -16,11 +19,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 
 /** Publishes a logical queue while ExoPlayer decodes only its current, freshly resolved source. */
+@OptIn(UnstableApi::class)
 internal class ResolvingSessionPlayer(
     private val output: ExoPlayer,
     resolver: LightAudioQueueResolver,
     private val onActivityChanged: () -> Unit,
 ) : SimpleBasePlayer(output.applicationLooper) {
+    private val commands = if (LightAudioQueueSessions.library != null) {
+        COMMANDS.buildUpon().add(Player.COMMAND_SET_MEDIA_ITEM).build()
+    } else COMMANDS
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val handler = Handler(output.applicationLooper)
     private var snapshot = LightAudioQueueSnapshot()
@@ -151,7 +158,7 @@ internal class ResolvingSessionPlayer(
             else -> output.playbackState
         }
         return State.Builder()
-            .setAvailableCommands(COMMANDS)
+            .setAvailableCommands(commands)
             .setPlaylist(playlist)
             .setCurrentMediaItemIndex(s.currentIndex)
             .setPlaylistMetadata(MediaMetadata.Builder().setTitle(s.sourceName).build())
@@ -245,12 +252,13 @@ internal class ResolvingSessionPlayer(
     }
 }
 
-private fun LightAudioQueueItem.mediaItem(): MediaItem = MediaItem.Builder()
+internal fun LightAudioQueueItem.mediaItem(): MediaItem = MediaItem.Builder()
     .setMediaId(id)
     .setMediaMetadata(MediaMetadata.Builder()
         .setTitle(metadata.title)
         .setArtist(metadata.artist)
         .setAlbumTitle(metadata.album)
         .setDurationMs(metadata.durationMs)
+        .setArtworkUri(metadata.artworkUri?.let(Uri::parse))
         .build())
     .build()

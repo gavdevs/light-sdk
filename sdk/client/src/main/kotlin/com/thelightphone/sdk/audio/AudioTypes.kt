@@ -265,13 +265,76 @@ data class AudioCapabilities(
  * @property album optional collection or album name
  * @property durationMs optional expected duration in milliseconds; this does
  *   not replace the player's resolved [LightAudioPlayer.durationMs]
+ * @property artworkUri optional URI of artwork for playback surfaces. The SDK
+ *   forwards it to the platform player and never downloads or loads it
  */
-data class LightMediaMetadata(
+class LightMediaMetadata(
     val title: String,
     val artist: String? = null,
     val album: String? = null,
-    val durationMs: Long? = null
-)
+    val durationMs: Long? = null,
+    val artworkUri: String?,
+) {
+    /** Keeps construction compatible with tools compiled before artwork metadata existed. */
+    constructor(
+        title: String,
+        artist: String? = null,
+        album: String? = null,
+        durationMs: Long? = null,
+    ) : this(title, artist, album, durationMs, null)
+
+    /** Copies retain artwork without changing the default-argument ABI of existing tools. */
+    fun copy(
+        title: String = this.title,
+        artist: String? = this.artist,
+        album: String? = this.album,
+        durationMs: Long? = this.durationMs,
+    ): LightMediaMetadata = LightMediaMetadata(title, artist, album, durationMs, artworkUri)
+
+    /** Allows a copy to replace or remove its artwork URI. */
+    fun copy(
+        title: String = this.title,
+        artist: String? = this.artist,
+        album: String? = this.album,
+        durationMs: Long? = this.durationMs,
+        artworkUri: String?,
+    ): LightMediaMetadata = LightMediaMetadata(title, artist, album, durationMs, artworkUri)
+
+    operator fun component1(): String = title
+    operator fun component2(): String? = artist
+    operator fun component3(): String? = album
+    operator fun component4(): Long? = durationMs
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is LightMediaMetadata) return false
+        return title == other.title &&
+            artist == other.artist &&
+            album == other.album &&
+            durationMs == other.durationMs &&
+            artworkUri == other.artworkUri
+    }
+
+    override fun hashCode(): Int {
+        var result = title.hashCode()
+        result = 31 * result + (artist?.hashCode() ?: 0)
+        result = 31 * result + (album?.hashCode() ?: 0)
+        result = 31 * result + (durationMs?.hashCode() ?: 0)
+        if (artworkUri != null) result = 31 * result + artworkUri.hashCode()
+        return result
+    }
+
+    override fun toString(): String {
+        return buildString {
+            append("LightMediaMetadata(title=").append(title)
+            append(", artist=").append(artist)
+            append(", album=").append(album)
+            append(", durationMs=").append(durationMs)
+            if (artworkUri != null) append(", artworkUri=").append(artworkUri)
+            append(')')
+        }
+    }
+}
 
 /** Location of audio that can be added to a [LightAudioPlayer] queue. */
 sealed interface LightAudioSource {
