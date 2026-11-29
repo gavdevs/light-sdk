@@ -1,5 +1,6 @@
 package com.thelightphone.sdk.install
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -204,7 +205,14 @@ class LightPackageInstaller internal constructor(private val androidContext: Con
      * Returns the session id used to track the request via [uninstallResult]; Android
      * may never deliver a result broadcast (only STATUS_PENDING_USER_ACTION is
      * guaranteed), so callers MUST reconcile against [installedPackage].
+     *
+     * Lint cannot see the permission: the `package-install-request` capability makes
+     * the Light plugin emit `REQUEST_DELETE_PACKAGES` into the tool's manifest, and
+     * [requirePackageInstallCapability] refuses a tool without that marker at runtime.
+     * Suppressing here is the accurate fix; the alternative would add the permission to
+     * every consumer of the client library through this module's manifest.
      */
+    @SuppressLint("MissingPermission")
     suspend fun uninstall(packageName: String): LightPackageInstallSession =
         withContext(Dispatchers.IO) {
             androidContext.requirePackageInstallCapability()
