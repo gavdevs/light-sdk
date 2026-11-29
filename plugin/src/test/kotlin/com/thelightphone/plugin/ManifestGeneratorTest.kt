@@ -1,6 +1,7 @@
 package com.thelightphone.plugin
 
 import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -157,15 +158,99 @@ class ManifestGeneratorTest {
     }
 
     @Test
-    fun `detached-audio capability declares the audio service`() {
+    fun `detached-audio only manifest stays unchanged`() {
         val xml = render(capabilities = listOf("detached-audio"))
 
-        assertTrue(
-            xml.contains("""android:name="com.thelightphone.sdk.audio.LightAudioService""""),
-            "expected LightAudioService; got:\n$xml"
+        assertEquals(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+                <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+                <uses-permission android:name="android.permission.WAKE_LOCK" />
+                <application
+                    android:name="com.thelightphone.sdk.LightSdkApplication"
+                    android:label="My App"
+                    android:supportsRtl="true"
+                    android:theme="@style/LightSdk.Theme.Splash">
+                    <meta-data
+                        android:name="com.thelightphone.sdk.LIGHT_SERVER_PACKAGE"
+                        android:value="com.lightos" />
+                    <meta-data
+                        android:name="com.thelightphone.sdk.CAPABILITY_DETACHED_AUDIO"
+                        android:value="true" />
+                    <activity
+                        android:name="com.thelightphone.sdk.LightActivity"
+                        android:launchMode="singleTask"
+                        android:exported="true">
+                        <intent-filter>
+                            <action android:name="android.intent.action.MAIN" />
+                            <category android:name="android.intent.category.LAUNCHER" />
+                        </intent-filter>
+                    </activity>
+                    <receiver
+                        android:name="com.thelightphone.sdk.LightSdkReceiver"
+                        android:enabled="true"
+                        android:exported="true"
+                        android:permission="normal">
+                        <intent-filter>
+                            <action android:name="com.thelightphone.sdk.ACTION_SDK_MARKER" />
+                        </intent-filter>
+                        <meta-data
+                            android:name="com.thelightphone.sdk.SDK_VERSION"
+                            android:value="${'$'}{sdkVersion}" />
+                    </receiver>
+                    <service
+                        android:name="com.thelightphone.sdk.audio.LightAudioService"
+                        android:foregroundServiceType="mediaPlayback"
+                        android:exported="false">
+                        <intent-filter>
+                            <action android:name="androidx.media3.session.MediaSessionService" />
+                        </intent-filter>
+                    </service>
+                </application>
+                <queries>
+                    <intent>
+                        <action android:name="com.thelightphone.sdk.ACTION_SDK_MARKER" />
+                    </intent>
+                </queries>
+            </manifest>
+            """.trimIndent() + "\n",
+            xml,
         )
-        assertTrue(xml.contains("""android:foregroundServiceType="mediaPlayback""""))
-        assertTrue(xml.contains("""<action android:name="androidx.media3.session.MediaSessionService" />"""))
+    }
+
+    @Test
+    fun `car-media exports the audio service with browse action and descriptor`() {
+        val xml = render(capabilities = listOf("detached-audio", "car-media"))
+
+        assertTrue(xml.contains(
+            """
+            <service
+                android:name="com.thelightphone.sdk.audio.LightAudioService"
+                android:foregroundServiceType="mediaPlayback"
+                android:exported="true">
+                <intent-filter>
+                    <action android:name="androidx.media3.session.MediaSessionService" />
+                    <action android:name="android.media.browse.MediaBrowserService" />
+                </intent-filter>
+            </service>
+            """.trimIndent().prependIndent("        ")
+        ))
+        assertTrue(xml.substringBefore("<activity").contains(
+            """
+            <meta-data
+                android:name="com.google.android.gms.car.application"
+                android:resource="@xml/light_sdk_car_media" />
+            """.trimIndent().prependIndent("        ")
+        ))
+        assertTrue(xml.contains(
+            """
+            <meta-data
+                android:name="com.thelightphone.sdk.CAPABILITY_CAR_MEDIA"
+                android:value="true" />
+            """.trimIndent().prependIndent("        ")
+        ))
     }
 
     @Test

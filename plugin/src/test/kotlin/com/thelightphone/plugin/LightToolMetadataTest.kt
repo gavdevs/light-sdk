@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class LightToolMetadataTest {
 
@@ -115,6 +116,41 @@ class LightToolMetadataTest {
 
         val ex = assertThrows<LightToolMetadataException> { LightToolMetadata.parse(file) }
         assert(ex.message!!.contains("duplicate capability"))
+    }
+
+    @Test
+    fun `car-media is allowed alongside detached-audio in either order`(@TempDir dir: Path) {
+        assertTrue(LightToolPolicy.CAR_MEDIA in LightToolPolicy.ALLOWED_CAPABILITIES)
+        val capabilities = listOf("detached-audio", "car-media")
+        for (declared in listOf(capabilities, capabilities.reversed())) {
+            val file = writeToml(dir, """
+                [tool]
+                id = "com.example.mytool"
+                label = "Audio"
+                versionCode = 1
+                versionName = "1.0.0"
+                serverPackage = "com.lightos"
+                capabilities = [${declared.joinToString { "\"$it\"" }}]
+            """.trimIndent())
+
+            assertEquals(declared, LightToolMetadata.parse(file).capabilities)
+        }
+    }
+
+    @Test
+    fun `car-media without detached-audio fails naming both capabilities`(@TempDir dir: Path) {
+        val file = writeToml(dir, """
+            [tool]
+            id = "com.example.mytool"
+            label = "Audio"
+            versionCode = 1
+            versionName = "1.0.0"
+            serverPackage = "com.lightos"
+            capabilities = ["car-media"]
+        """.trimIndent())
+
+        val ex = assertThrows<LightToolMetadataException> { LightToolMetadata.parse(file) }
+        assertTrue(ex.message!!.contains("capability 'car-media' requires 'detached-audio'"))
     }
 
     @Test

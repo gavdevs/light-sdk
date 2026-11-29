@@ -167,6 +167,10 @@ data class LightToolMetadata(
                     "capability not allowed: $item\nallowed: ${LightToolPolicy.ALLOWED_CAPABILITIES.sorted().joinToString()}"
                 }
             }
+            require(LightToolPolicy.CAR_MEDIA !in list || LightToolPolicy.DETACHED_AUDIO in list) {
+                "capability '${LightToolPolicy.CAR_MEDIA}' requires '${LightToolPolicy.DETACHED_AUDIO}'; " +
+                        "declare capabilities = [\"${LightToolPolicy.DETACHED_AUDIO}\", \"${LightToolPolicy.CAR_MEDIA}\"]"
+            }
             return list
         }
 
@@ -209,6 +213,7 @@ object LightToolPolicy {
     )
 
     const val DETACHED_AUDIO: String = "detached-audio"
+    const val CAR_MEDIA: String = "car-media"
     const val AUDIO_DASH: String = "audio-dash"
     const val TOOL_MANAGER_PROVIDER: String = "tool-manager-provider"
     /**
@@ -235,6 +240,7 @@ object LightToolPolicy {
 
     val ALLOWED_CAPABILITIES: Set<String> = setOf(
         DETACHED_AUDIO,
+        CAR_MEDIA,
         AUDIO_DASH,
         TOOL_MANAGER_PROVIDER,
         CLEARTEXT_HTTP,

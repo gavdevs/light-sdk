@@ -52,6 +52,15 @@ capabilities = ["detached-audio"]
 
 `detached-audio` generates the `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PLAYBACK` permissions, the detached audio service, and the SDK marker checked by `LightAudio.newPlayer`. None of those permissions can be listed under `permissions`. The capability owns them, and the build fails with an error naming the capability to declare instead.
 
+Car-host browsing and playback use:
+
+```toml
+[tool]
+capabilities = ["detached-audio", "car-media"]
+```
+
+`car-media` requires an explicit `detached-audio` declaration. It exports the audio service, adds the legacy `android.media.browse.MediaBrowserService` action alongside the media3 action, and declares the Android Auto media descriptor supplied by the SDK. Without `car-media`, the service remains non-exported and no car descriptor is declared.
+
 DASH playback uses:
 
 ```toml

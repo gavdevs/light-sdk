@@ -57,6 +57,19 @@ object ManifestGenerator {
                 )
             }
         )
+        val carMedia = LightToolPolicy.CAR_MEDIA in metadata.capabilities
+        val carMediaMetadata = marginBlock(
+            if (!carMedia) emptyList() else listOf(
+                """        <meta-data""",
+                """            android:name="com.google.android.gms.car.application"""",
+                """            android:resource="@xml/light_sdk_car_media" />""",
+            )
+        )
+        val carMediaBrowseAction = marginBlock(
+            if (!carMedia) emptyList() else listOf(
+                """                <action android:name="android.media.browse.MediaBrowserService" />""",
+            )
+        )
         // Only tools that opted in declare the audio service. Shipping it in the
         // SDK library manifest would put a mediaPlayback claim in every tool.
         val detachedAudioService = marginBlock(
@@ -64,9 +77,9 @@ object ManifestGenerator {
                 """        <service""",
                 """            android:name="com.thelightphone.sdk.audio.LightAudioService"""",
                 """            android:foregroundServiceType="mediaPlayback"""",
-                """            android:exported="false">""",
+                """            android:exported="$carMedia">""",
                 """            <intent-filter>""",
-                """                <action android:name="androidx.media3.session.MediaSessionService" />""",
+                """                <action android:name="androidx.media3.session.MediaSessionService" />$carMediaBrowseAction""",
                 """            </intent-filter>""",
                 """        </service>""",
             )
@@ -137,7 +150,7 @@ object ManifestGenerator {
             |        android:theme="@style/LightSdk.Theme.Splash">
             |        <meta-data
             |            android:name="com.thelightphone.sdk.LIGHT_SERVER_PACKAGE"
-            |            android:value="${xmlAttr(metadata.serverPackage)}" />$capabilityMarkers
+            |            android:value="${xmlAttr(metadata.serverPackage)}" />$capabilityMarkers$carMediaMetadata
             |        <activity
             |            android:name="com.thelightphone.sdk.LightActivity"
             |            android:launchMode="singleTask"$screenOrientation
