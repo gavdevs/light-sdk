@@ -1,0 +1,13 @@
+schema: spec-driven
+context: |
+  Proposed app-neutral Light SDK extensions for Loop (WHOOP) and Pebble Light. Stock upstream excludes Bluetooth and most foreground services; app-specific implementation must remain in the consuming repos. SDK remains MIT with Light's attribution.
+  The fork has main=e7efa62 (upstream 0.2.3 + 13 commits) and currently uncommitted local text-input/Gradle changes. Don't overwrite, stash or lose those. Create clean worktree after establishing explicit base; preserve existing features and test upstream sync separately.
+  Distribution of fork-built apps is sideload-only until official upstream capability and builder review. Adding lighttool.toml capability never grants official Tool Library eligibility.
+  No raw android app/framework references exposed to :tool plugins. Privileged API belongs behind SDK-owned interfaces. Kernel/system permissions cannot be claimed, pairing cannot be bypassed. Related upstream issue #417 is a request not shipped support.
+  Pebble-specific notification reply mapping extends existing app-access SDK using primitive IDs, never passes PendingIntent or Android StatusBarNotification object to tool. No GPL library in this repository.
+rules:
+  proposal:
+    - Include impact, affected apps, out of scope, dependency delta and baseline commit. Avoid generic "make Bluetooth work" acceptance; require real missing-prompt and denied paths.
+  tasks:
+    - Specify manifest unit tests and named host gates; device tasks require owner-run physical evidence. Do not alter pinned deltas during execution other than checking tasks.
+    - Validate openspec --all --strict and relevant AGP SDK client, UI, plugin and manifest tests with host JDK/SDK, plus build sample capability tool.
